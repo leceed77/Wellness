@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mon Journal de Forme</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --rose: #E8A4B8;
+    --rose-deep: #C97191;
+    --rose-pale: #F5D6E0;
+    --cream: #FAF6F2;
+    --brown: #6B4A52;
+    --brown-light: #9B7580;
+    --text: #3D2B31;
+    --ok: #A8C5A0;
+    --tired: #F0C080;
+    --unwell: #E09090;
+    --energetic: #80B8D0;
+    --stable: #A8C5A0;
+    --limited: #F0C080;
+    --very-tired: #E8A070;
+    --crash: #D07070;
+    --white: #FFFCFA;
+    --steps-color: #7EC8C0;
+    --sleep-color: #9B8EC4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,164,184,0.2) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -100px; left: -100px;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,113,145,0.1) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .tabs {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 36px;
+    background: var(--white);
+    border-radius: 50px;
+    padding: 5px;
+    box-shadow: 0 2px 16px rgba(107,74,82,0.08);
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+    animation: fadeDown 0.5s ease both;
+  }
+
+  .tab-btn {
+    padding: 10px 28px;
+    border-radius: 50px;
+    border: none;
+    background: transparent;
+    color: var(--brown-light);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .tab-btn.active {
+    background: var(--rose-deep);
+    color: white;
+    box-shadow: 0 2px 12px rgba(201,113,145,0.3);
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeDown 0.6s ease both;
+  }
+  header h1 { font-family: 'Playfair Display', serif; font-size: 2.6rem; color: var(--brown); letter-spacing: -0.5px; }
+  header h1 span { font-style: italic; color: var(--rose-deep); }
+  header p { color: var(--brown-light); font-weight: 300; margin-top: 6px; font-size: 0.95rem; }
+
+  .date-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 32px; animation: fadeDown 0.6s 0.1s ease both; }
+  .date-nav button {
+    width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--rose);
+    background: var(--white); color: var(--rose-deep); cursor: pointer; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .date-nav button:hover { background: var(--rose-pale); }
+  .date-display { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--brown); min-width: 220px; text-align: center; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  @media(max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--white); border-radius: 20px; padding: 24px;
+    box-shadow: 0 2px 20px rgba(107,74,82,0.07); animation: fadeUp 0.5s ease both; transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 30px rgba(107,74,82,0.12); }
+
+  .card-title {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--brown-light); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .icon { font-size: 1.1rem; }
+
+  .state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .state-btn {
+    padding: 12px 8px; border-radius: 14px; border: 2px solid transparent; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    transition: all 0.2s; background: var(--cream); color: var(--brown);
+  }
+  .state-btn .emoji { font-size: 1.6rem; }
+  .state-btn:hover { transform: translateY(-2px); }
+  .state-btn.active.stable    { background: #D4EDD0; border-color: var(--stable); }
+  .state-btn.active.limited   { background: #FAE8C0; border-color: var(--limited); }
+  .state-btn.active.very-tired{ background: #FAD9B8; border-color: var(--very-tired); }
+  .state-btn.active.crash     { background: #F5CECE; border-color: var(--crash); }
+
+  .score-container { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .score-display { font-family: 'Playfair Display', serif; font-size: 3.2rem; color: var(--rose-deep); line-height: 1; min-width: 60px; text-align: center; }
+  .score-display small { font-size: 1rem; color: var(--brown-light); font-family: 'DM Sans', sans-serif; }
+  .score-slider {
+    width: 100%; -webkit-appearance: none; height: 6px; border-radius: 3px; outline: none; cursor: pointer;
+    background: linear-gradient(to right, var(--crash), var(--very-tired), var(--limited), var(--stable));
+  }
+  .score-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--rose-deep); border: 3px solid white; box-shadow: 0 2px 8px rgba(201,113,145,0.4); cursor: pointer;
+  }
+  .score-labels { display: flex; justify-content: space-between; width: 100%; font-size: 0.72rem; color: var(--brown-light); }
+
+  .steps-input-wrap { display: flex; align-items: center; gap: 12px; }
+  .steps-input {
+    flex: 1; padding: 12px 16px; border-radius: 14px; border: 2px solid var(--rose-pale);
+    background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 1.3rem; font-weight: 500;
+    color: var(--brown); text-align: center; outline: none; transition: border 0.2s;
+  }
+  .steps-input:focus { border-color: var(--rose); }
+  .steps-icon { font-size: 2rem; }
+  .steps-goal { margin-top: 12px; height: 6px; border-radius: 3px; background: var(--cream); overflow: hidden; }
+  .steps-goal-bar { height: 100%; border-radius: 3px; background: linear-gradient(to right, var(--steps-color), #5BA8A0); transition: width 0.4s ease; }
+  .steps-goal-label { margin-top: 6px; font-size: 0.75rem; color: var(--brown-light); text-align: right; }
+
+  .cycle-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .cycle-btn {
+    flex: 1; min-width: 70px; padding: 10px 4px; border-radius: 12px; border: 2px solid transparent;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500;
+    text-align: center; transition: all 0.2s; background: var(--cream); color: var(--brown);
+  }
+  .cycle-btn:hover { background: var(--rose-pale); }
+  .cycle-btn.active { background: var(--rose-pale); border-color: var(--rose-deep); }
+
+  .flow-selector { margin-top: 12px; }
+  .flow-label { font-size: 0.8rem; color: var(--brown-light); margin-bottom: 8px; }
+  .flow-dots { display: flex; gap: 8px; }
+  .flow-dot {
+    width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--rose); cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 500; color: var(--brown-light); background: var(--white);
+  }
+  .flow-dot:hover { background: var(--rose-pale); }
+  .flow-dot.active { background: var(--rose-deep); border-color: var(--rose-deep); color: white; }
+
+  .meds-list { display: flex; flex-direction: column; gap: 10px; }
+  .med-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--cream); }
+  .med-checkbox {
+    width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--rose); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: all 0.2s; background: var(--white);
+  }
+  .med-checkbox.checked { background: var(--rose-deep); border-color: var(--rose-deep); }
+  .med-checkbox.checked::after { content: '✓'; font-size: 0.8rem; font-weight: 700; color: white; }
+  .med-name { flex: 1; font-size: 0.9rem; }
+  .med-del { font-size: 0.75rem; color: var(--brown-light); cursor: pointer; opacity: 0.4; transition: opacity 0.2s; }
+  .med-del:hover { opacity: 1; }
+
+  .add-row { display: flex; gap: 8px; margin-top: 10px; }
+  .add-row input {
+    flex: 1; padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--rose-pale);
+    background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--text); outline: none; transition: border 0.2s;
+  }
+  .add-row input:focus { border-color: var(--rose); }
+  .btn-add {
+    padding: 9px 16px; border-radius: 10px; border: none; background: var(--rose-deep); color: white;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.85rem; transition: background 0.2s;
+  }
+  .btn-add:hover { background: var(--brown); }
+
+  .custom-params { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .param-tag {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 30px;
+    border: 2px solid transparent; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+    background: var(--cream); color: var(--brown); transition: all 0.2s;
+  }
+  .param-tag:hover { background: var(--rose-pale); }
+  .param-tag.active { background: var(--rose-pale); border-color: var(--rose-deep); }
+  .param-tag .del { font-size: 0.7rem; opacity: 0.5; cursor: pointer; transition: opacity 0.2s; }
+  .param-tag .del:hover { opacity: 1; }
+
+  .notes-card { grid-column: 1 / -1; }
+  .notes-card textarea {
+    width: 100%; min-height: 80px; border: 1.5px solid var(--rose-pale); border-radius: 14px; padding: 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; color: var(--text); background: var(--cream);
+    resize: vertical; outline: none; transition: border 0.2s; line-height: 1.6;
+  }
+  .notes-card textarea:focus { border-color: var(--rose); }
+  .notes-card textarea::placeholder { color: var(--brown-light); font-style: italic; }
+
+  .save-row { display: flex; justify-content: center; margin-top: 24px; animation: fadeUp 0.5s 0.3s ease both; }
+  .btn-save {
+    padding: 15px 50px; border-radius: 50px; border: none;
+    background: linear-gradient(135deg, var(--rose-deep), var(--brown));
+    color: white; font-family: 'Playfair Display', serif; font-size: 1.05rem; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(107,74,82,0.25); transition: all 0.3s;
+  }
+  .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(107,74,82,0.3); }
+
+  .backup-row { display: flex; justify-content: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; animation: fadeUp 0.5s 0.35s ease both; }
+  .btn-backup {
+    padding: 10px 24px; border-radius: 50px; border: 1.5px solid var(--rose); background: var(--white);
+    color: var(--brown); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; gap: 7px; transition: all 0.2s;
+  }
+  .btn-backup:hover { background: var(--rose-pale); border-color: var(--rose-deep); }
+
+  .cal-section { margin-top: 32px; background: var(--white); border-radius: 20px; padding: 24px; box-shadow: 0 2px 20px rgba(107,74,82,0.07); animation: fadeUp 0.5s 0.4s ease both; }
+  .cal-header { font-family: 'Playfair Display', serif; color: var(--brown); font-size: 1.1rem; margin-bottom: 16px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day-name { text-align: center; font-size: 0.7rem; color: var(--brown-light); text-transform: uppercase; letter-spacing: 1px; padding: 4px 0; font-weight: 500; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.82rem; cursor: pointer; transition: all 0.2s; position: relative; color: var(--brown);
+  }
+  .cal-day:hover { background: var(--rose-pale); }
+  .cal-day.today { font-weight: 700; color: var(--rose-deep); }
+  .cal-day.today::after { content: ''; position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--rose-deep); }
+  .cal-day.selected { background: var(--rose-deep); color: white; }
+  .cal-day.selected::after { display: none; }
+  .cal-day.empty { cursor: default; }
+  .cal-day .dot-row { position: absolute; bottom: 3px; display: flex; gap: 2px; left: 50%; transform: translateX(-50%); }
+  .cal-day .dot { width: 4px; height: 4px; border-radius: 50%; }
+  .cal-day.selected .dot { opacity: 0.7; }
+
+  .analysis-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .analysis-title { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--brown); }
+  .analysis-title span { font-style: italic; color: var(--rose-deep); }
+
+  .month-nav { display: flex; align-items: center; gap: 12px; }
+  .month-nav button {
+    width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--rose); background: var(--white);
+    color: var(--rose-deep); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .month-nav button:hover { background: var(--rose-pale); }
+  .month-label { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--brown); min-width: 140px; text-align: center; }
+
+  .chart-card { background: var(--white); border-radius: 20px; padding: 28px 24px 20px; box-shadow: 0 2px 20px rgba(107,74,82,0.07); margin-bottom: 20px; }
+  .chart-card-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--brown-light); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+  .chart-legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--brown-light); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-line { width: 20px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media(max-width: 600px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card { background: var(--white); border-radius: 16px; padding: 18px; text-align: center; box-shadow: 0 2px 14px rgba(107,74,82,0.06); }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--rose-deep); line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--brown-light); }
+
+  .data-table-wrap { background: var(--white); border-radius: 20px; padding: 24px; box-shadow: 0 2px 20px rgba(107,74,82,0.07); overflow-x: auto; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .data-table th { text-align: left; padding: 8px 12px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--brown-light); border-bottom: 1.5px solid var(--rose-pale); white-space: nowrap; }
+  .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--cream); color: var(--brown); vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--cream); }
+
+  .cycle-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+  .cycle-badge.period { background: #F5D6E0; color: var(--rose-deep); }
+  .cycle-badge.ovulation { background: #FFF3CD; color: #A07800; }
+  .cycle-badge.pms { background: #FFF0D0; color: #A06000; }
+  .cycle-badge.none { background: var(--cream); color: var(--brown-light); }
+
+  .score-pill { display: inline-block; width: 32px; height: 32px; border-radius: 50%; text-align: center; line-height: 32px; font-weight: 700; font-size: 0.85rem; }
+  .physical-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--brown-light); font-style: italic; }
+
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--brown); color: white; padding: 12px 28px; border-radius: 50px;
+    font-size: 0.9rem; opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Backup banner */
+  .backup-banner {
+    background: linear-gradient(135deg, #FFF3CD, #FFF8E8);
+    border: 1.5px solid #F0C060;
+    border-radius: 16px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    animation: fadeDown 0.4s ease both;
+  }
+  .backup-banner .banner-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .backup-banner .banner-text { flex: 1; }
+  .backup-banner .banner-title { font-weight: 600; color: #8B6000; font-size: 0.9rem; }
+  .backup-banner .banner-sub { font-size: 0.8rem; color: #A07820; margin-top: 2px; }
+  .backup-banner .banner-btn {
+    padding: 8px 18px; border-radius: 30px; border: none;
+    background: #E8A820; color: white; font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: background 0.2s; flex-shrink: 0;
+  }
+  .backup-banner .banner-btn:hover { background: #C88800; }
+  .backup-banner .banner-close {
+    font-size: 0.8rem; color: #A07820; cursor: pointer; opacity: 0.6;
+    transition: opacity 0.2s; flex-shrink: 0;
+  }
+  .backup-banner .banner-close:hover { opacity: 1; }
+
+  /* Last backup indicator */
+  .backup-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--brown-light);
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+  .backup-status .status-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+  .backup-status .status-dot.ok { background: #A8C5A0; }
+  .backup-status .status-dot.warn { background: #F0C060; }
+  .backup-status .status-dot.danger { background: #E09090; }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(20px);  } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Mon Journal de <span>Forme</span></h1>
+    <p>Suivi quotidien · Personnel · Bienveillant</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('journal')">📓 Journal</button>
+    <button class="tab-btn" onclick="switchTab('analyse')">📊 Analyse</button>
+  </div>
+
+  <!-- ===== PAGE JOURNAL ===== -->
+  <div class="page active" id="page-journal">
+
+    <!-- Backup reminder banner -->
+    <div class="backup-banner" id="backupBanner" style="display:none">
+      <span class="banner-icon">⚠️</span>
+      <div class="banner-text">
+        <div class="banner-title" id="bannerTitle">Pense à sauvegarder tes données</div>
+        <div class="banner-sub" id="bannerSub">Exporte un fichier JSON pour ne rien perdre</div>
+      </div>
+      <button class="banner-btn" onclick="exportData()">⬇️ Exporter</button>
+      <span class="banner-close" onclick="dismissBanner()" title="Masquer">✕</span>
+    </div>
+
+    <div class="date-nav">
+      <button onclick="changeDay(-1)">‹</button>
+      <div class="date-display" id="dateDisplay"></div>
+      <button onclick="changeDay(1)">›</button>
+    </div>
+
+    <div class="grid">
+
+      <div class="card" style="animation-delay:0.05s">
+        <div class="card-title"><span class="icon">✨</span> État du jour</div>
+        <div class="state-grid">
+          <button class="state-btn stable"     onclick="setPhysical('stable', this)"><span class="emoji">🟢</span>Stable</button>
+          <button class="state-btn limited"    onclick="setPhysical('limited', this)"><span class="emoji">🟡</span>Énergie limitée</button>
+          <button class="state-btn very-tired" onclick="setPhysical('very-tired', this)"><span class="emoji">🟠</span>Très fatiguée</button>
+          <button class="state-btn crash"      onclick="setPhysical('crash', this)"><span class="emoji">🔴</span>En crash</button>
+        </div>
+      </div>
+
+      <div class="card" style="animation-delay:0.08s">
+        <div class="card-title"><span class="icon">🎯</span> Note de forme</div>
+        <div class="score-container">
+          <div class="score-display" id="scoreDisplay">—<small>/10</small></div>
+          <input type="range" class="score-slider" id="scoreSlider" min="0" max="10" step="1" value="5" oninput="updateScore(this.value)">
+          <div class="score-labels"><span>0 Épuisée</span><span>5 Correct</span><span>10 Top forme</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="animation-delay:0.095s">
+        <div class="card-title"><span class="icon">🌙</span> Qualité du sommeil</div>
+        <div class="score-container">
+          <div class="score-display" id="sleepDisplay" style="color:var(--sleep-color)">—<small>/10</small></div>
+          <input type="range" class="score-slider" id="sleepSlider" min="0" max="10" step="1" value="5"
+            oninput="updateSleep(this.value)"
+            style="background:linear-gradient(to right,#E09090,#F0C080,#9B8EC4,#7B6EC0)">
+          <div class="score-labels"><span>0 Très mauvais</span><span>5 Correct</span><span>10 Excellent</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="animation-delay:0.11s">
+        <div class="card-title"><span class="icon">👟</span> Nombre de pas</div>
+        <div class="steps-input-wrap">
+          <span class="steps-icon">🚶‍♀️</span>
+          <input type="number" class="steps-input" id="stepsInput" placeholder="0" min="0" max="99999" oninput="updateSteps(this.value)">
+        </div>
+        <div class="steps-goal"><div class="steps-goal-bar" id="stepsBar" style="width:0%"></div></div>
+        <div class="steps-goal-label" id="stepsLabel">Objectif : 10 000 pas</div>
+      </div>
+
+      <div class="card" style="animation-delay:0.14s">
+        <div class="card-title"><span class="icon">🌸</span> Cycle menstruel</div>
+        <div class="cycle-row">
+          <button class="cycle-btn" onclick="setCycle('period', this)">🔴 Règles</button>
+          <button class="cycle-btn" onclick="setCycle('ovulation', this)">🌕 Ovulation</button>
+          <button class="cycle-btn" onclick="setCycle('pms', this)">💛 SPM</button>
+          <button class="cycle-btn" onclick="setCycle('none', this)">— Autre</button>
+        </div>
+        <div class="flow-selector" id="flowSelector" style="display:none">
+          <div class="flow-label">Flux :</div>
+          <div class="flow-dots">
+            <div class="flow-dot" onclick="setFlow('light', this)">Léger</div>
+            <div class="flow-dot" onclick="setFlow('medium', this)">Moyen</div>
+            <div class="flow-dot" onclick="setFlow('heavy', this)">Fort</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="animation-delay:0.17s">
+        <div class="card-title"><span class="icon">💊</span> Médicaments</div>
+        <div class="meds-list" id="medsList"></div>
+        <div class="add-row">
+          <input type="text" id="medInput" placeholder="Ajouter un médicament…" onkeydown="if(event.key==='Enter')addMed()">
+          <button class="btn-add" onclick="addMed()">+</button>
+        </div>
+      </div>
+
+      <div class="card" style="animation-delay:0.2s">
+        <div class="card-title"><span class="icon">🏷</span> Autres paramètres</div>
+        <div class="custom-params" id="customParams"></div>
+        <div class="add-row">
+          <input type="text" id="paramInput" placeholder="Ex : migraines, sport…" onkeydown="if(event.key==='Enter')addParam()">
+          <button class="btn-add" onclick="addParam()">+</button>
+        </div>
+      </div>
+
+      <div class="card notes-card" style="animation-delay:0.23s">
+        <div class="card-title"><span class="icon">🌿</span> Notes du jour</div>
+        <textarea id="notesField" placeholder="Comment tu te sens aujourd'hui ?…"></textarea>
+      </div>
+
+    </div>
+
+    <div class="save-row">
+      <button class="btn-save" onclick="saveDay()">Enregistrer la journée</button>
+    </div>
+    <div class="backup-row">
+      <button class="btn-backup" onclick="exportData()">⬇️ Exporter mes données</button>
+      <button class="btn-backup" onclick="document.getElementById('importFile').click()">⬆️ Importer une sauvegarde</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+    <div class="backup-status" id="backupStatus"></div>
+
+    <div class="cal-section">
+      <div class="cal-header" id="calHeader"></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- ===== PAGE ANALYSE ===== -->
+  <div class="page" id="page-analyse">
+
+    <div class="analysis-header">
+      <div class="analysis-title">Analyse du <span>mois</span></div>
+      <div class="month-nav">
+        <button onclick="changeAnalysisMonth(-1)">‹</button>
+        <div class="month-label" id="analysisMonthLabel"></div>
+        <button onclick="changeAnalysisMonth(1)">›</button>
+      </div>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="chart-card">
+      <div class="chart-card-title"><span>🌸</span> Forme & Sommeil</div>
+      <canvas id="scoreChart"></canvas>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line" style="background:var(--rose-deep)"></div> Note de forme</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--sleep-color);border-top:2px dotted var(--sleep-color);height:0"></div> Qualité sommeil</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(232,164,184,0.6);width:12px;height:12px;border-radius:3px"></div> Règles</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,220,80,0.5);width:12px;height:12px;border-radius:3px"></div> Ovulation</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(240,192,80,0.5);width:12px;height:12px;border-radius:3px"></div> SPM</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-title"><span>👟</span> Activité — Nombre de pas</div>
+      <canvas id="stepsChart"></canvas>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line" style="background:var(--steps-color)"></div> Pas quotidiens</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(126,200,192,0.3);width:12px;height:12px;border-radius:3px"></div> Objectif 10 000</div>
+      </div>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="chart-card-title" style="margin-bottom:14px"><span>📋</span> Détail par jour</div>
+      <div id="tableContent"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let allData = JSON.parse(localStorage.getItem('wellnessData') || '{}');
+let medNames = JSON.parse(localStorage.getItem('wellnessMeds') || '["Pilule","Vitamine D","Magnésium"]');
+let paramNames = JSON.parse(localStorage.getItem('wellnessParams') || '["Sport","Migraine","Mal de dos","Bonne nuit"]');
+
+// Backup tracking
+const BACKUP_WARN_DAYS = 7;   // orange reminder after 7 days
+const BACKUP_DANGER_DAYS = 14; // red reminder after 14 days
+const AUTO_EXPORT_DAYS = 30;  // auto-export trigger after 30 days without export
+
+let selectedDate = formatDate(new Date());
+let scoreSet = false;
+let sleepSet = false;
+let todayState = emptyState();
+
+let analysisYear = new Date().getFullYear();
+let analysisMonthIdx = new Date().getMonth();
+let chartInstance = null;
+
+function emptyState() {
+  return { physical: null, cycle: null, flow: null, meds: {}, params: [], notes: '', score: null, steps: null, sleep: null };
+}
+
+function formatDate(d) { return d.toISOString().split('T')[0]; }
+
+function formatDisplay(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  const today = formatDate(new Date());
+  const yesterday = formatDate(new Date(Date.now() - 86400000));
+  const str = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const cap = str.charAt(0).toUpperCase() + str.slice(1);
+  if (dateStr === today) return cap + ' · Aujourd\'hui';
+  if (dateStr === yesterday) return cap + ' · Hier';
+  return cap;
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && tab === 'journal') || (i === 1 && tab === 'analyse'));
+  });
+  document.getElementById('page-journal').classList.toggle('active', tab === 'journal');
+  document.getElementById('page-analyse').classList.toggle('active', tab === 'analyse');
+  if (tab === 'analyse') renderAnalysis();
+}
+
+// ============================================================
+// JOURNAL
+// ============================================================
+function changeDay(delta) {
+  const d = new Date(selectedDate + 'T12:00:00');
+  d.setDate(d.getDate() + delta);
+  selectedDate = formatDate(d);
+  loadDay();
+  renderCalendar();
+}
+
+function loadDay() {
+  document.getElementById('dateDisplay').textContent = formatDisplay(selectedDate);
+  const saved = allData[selectedDate] || {};
+  todayState = {
+    physical: saved.physical || null,
+    cycle: saved.cycle || null,
+    flow: saved.flow || null,
+    meds: saved.meds ? { ...saved.meds } : {},
+    params: saved.params ? [...saved.params] : [],
+    notes: saved.notes || '',
+    score: saved.score != null ? saved.score : null,
+    steps: saved.steps != null ? saved.steps : null,
+    sleep: saved.sleep != null ? saved.sleep : null
+  };
+  scoreSet = todayState.score != null;
+  sleepSet = todayState.sleep != null;
+  renderAll();
+}
+
+function renderAll() {
+  document.querySelectorAll('.state-btn').forEach(b => {
+    const cls = [...b.classList].find(c => ['stable','limited','very-tired','crash'].includes(c));
+    b.classList.toggle('active', cls === todayState.physical);
+  });
+  const scoreDisp = document.getElementById('scoreDisplay');
+  if (todayState.score != null) {
+    document.getElementById('scoreSlider').value = todayState.score;
+    scoreDisp.innerHTML = `${todayState.score}<small>/10</small>`;
+  } else {
+    document.getElementById('scoreSlider').value = 5;
+    scoreDisp.innerHTML = `—<small>/10</small>`;
+  }
+
+  const sleepDisp = document.getElementById('sleepDisplay');
+  if (todayState.sleep != null) {
+    document.getElementById('sleepSlider').value = todayState.sleep;
+    sleepDisp.innerHTML = `${todayState.sleep}<small>/10</small>`;
+  } else {
+    document.getElementById('sleepSlider').value = 5;
+    sleepDisp.innerHTML = `—<small>/10</small>`;
+  }
+
+  const sv = todayState.steps;
+  document.getElementById('stepsInput').value = sv != null ? sv : '';
+  updateStepsBar(sv || 0);
+
+  document.querySelectorAll('.cycle-btn').forEach(b => b.classList.remove('active'));
+  if (todayState.cycle) {
+    const idx = ['period','ovulation','pms','none'].indexOf(todayState.cycle);
+    const btns = document.querySelectorAll('.cycle-btn');
+    if (btns[idx]) btns[idx].classList.add('active');
+  }
+  document.getElementById('flowSelector').style.display = todayState.cycle === 'period' ? '' : 'none';
+  document.querySelectorAll('.flow-dot').forEach(d => d.classList.remove('active'));
+  if (todayState.flow) {
+    const idx = ['light','medium','heavy'].indexOf(todayState.flow);
+    const dots = document.querySelectorAll('.flow-dot');
+    if (dots[idx]) dots[idx].classList.add('active');
+  }
+
+  renderMeds();
+  renderParams();
+  document.getElementById('notesField').value = todayState.notes;
+}
+
+function setPhysical(state) {
+  todayState.physical = todayState.physical === state ? null : state;
+  document.querySelectorAll('.state-btn').forEach(b => {
+    const cls = [...b.classList].find(c => ['stable','limited','very-tired','crash'].includes(c));
+    b.classList.toggle('active', cls === todayState.physical);
+  });
+}
+
+function updateScore(val) {
+  scoreSet = true;
+  todayState.score = parseInt(val);
+  document.getElementById('scoreDisplay').innerHTML = `${val}<small>/10</small>`;
+}
+
+function updateSleep(val) {
+  sleepSet = true;
+  todayState.sleep = parseInt(val);
+  document.getElementById('sleepDisplay').innerHTML = `${val}<small>/10</small>`;
+}
+
+function updateSteps(val) {
+  todayState.steps = parseInt(val) || null;
+  updateStepsBar(parseInt(val) || 0);
+}
+
+function updateStepsBar(n) {
+  const pct = Math.min(100, (n / 10000) * 100);
+  document.getElementById('stepsBar').style.width = pct + '%';
+  document.getElementById('stepsLabel').textContent = n > 0
+    ? `${n.toLocaleString('fr-FR')} / 10 000 pas (${Math.round(pct)}%)`
+    : 'Objectif : 10 000 pas';
+}
+
+function setCycle(state, btn) {
+  todayState.cycle = todayState.cycle === state ? null : state;
+  document.querySelectorAll('.cycle-btn').forEach(b => b.classList.remove('active'));
+  if (todayState.cycle) btn.classList.add('active');
+  document.getElementById('flowSelector').style.display = todayState.cycle === 'period' ? '' : 'none';
+  if (todayState.cycle !== 'period') todayState.flow = null;
+}
+
+function setFlow(val, dot) {
+  todayState.flow = todayState.flow === val ? null : val;
+  document.querySelectorAll('.flow-dot').forEach(d => d.classList.remove('active'));
+  if (todayState.flow) dot.classList.add('active');
+}
+
+function renderMeds() {
+  const list = document.getElementById('medsList');
+  list.innerHTML = '';
+  medNames.forEach(name => {
+    const checked = !!todayState.meds[name];
+    const item = document.createElement('div');
+    item.className = 'med-item';
+    item.innerHTML = `
+      <div class="med-checkbox ${checked ? 'checked' : ''}" onclick="toggleMed('${name}', this)"></div>
+      <span class="med-name">${name}</span>
+      <span class="med-del" onclick="removeMed('${name}')" title="Supprimer">✕</span>`;
+    list.appendChild(item);
+  });
+}
+
+function toggleMed(name, el) {
+  todayState.meds[name] = !todayState.meds[name];
+  el.classList.toggle('checked', todayState.meds[name]);
+}
+
+function addMed() {
+  const input = document.getElementById('medInput');
+  const val = input.value.trim();
+  if (!val || medNames.includes(val)) return;
+  medNames.push(val);
+  localStorage.setItem('wellnessMeds', JSON.stringify(medNames));
+  input.value = '';
+  renderMeds();
+}
+
+function removeMed(name) {
+  medNames = medNames.filter(m => m !== name);
+  localStorage.setItem('wellnessMeds', JSON.stringify(medNames));
+  renderMeds();
+}
+
+function renderParams() {
+  const container = document.getElementById('customParams');
+  container.innerHTML = '';
+  paramNames.forEach(name => {
+    const active = todayState.params.includes(name);
+    const tag = document.createElement('div');
+    tag.className = `param-tag ${active ? 'active' : ''}`;
+    tag.innerHTML = `<span onclick="toggleParam('${name}', this.parentElement)">${name}</span><span class="del" onclick="removeParam('${name}')">✕</span>`;
+    container.appendChild(tag);
+  });
+}
+
+function toggleParam(name, el) {
+  const idx = todayState.params.indexOf(name);
+  if (idx >= 0) todayState.params.splice(idx, 1);
+  else todayState.params.push(name);
+  el.classList.toggle('active', todayState.params.includes(name));
+}
+
+function addParam() {
+  const input = document.getElementById('paramInput');
+  const val = input.value.trim();
+  if (!val || paramNames.includes(val)) return;
+  paramNames.push(val);
+  localStorage.setItem('wellnessParams', JSON.stringify(paramNames));
+  input.value = '';
+  renderParams();
+}
+
+function removeParam(name) {
+  paramNames = paramNames.filter(p => p !== name);
+  todayState.params = todayState.params.filter(p => p !== name);
+  localStorage.setItem('wellnessParams', JSON.stringify(paramNames));
+  renderParams();
+}
+
+function saveDay() {
+  todayState.notes = document.getElementById('notesField').value;
+  if (!scoreSet) todayState.score = null;
+  if (!sleepSet) todayState.sleep = null;
+  const stepsRaw = document.getElementById('stepsInput').value;
+  todayState.steps = stepsRaw !== '' ? parseInt(stepsRaw) : null;
+  allData[selectedDate] = { ...todayState };
+  localStorage.setItem('wellnessData', JSON.stringify(allData));
+  renderCalendar();
+  showToast('✓ Journée enregistrée');
+}
+
+// ============================================================
+// CALENDAR
+// ============================================================
+function renderCalendar() {
+  const d = new Date(selectedDate + 'T12:00:00');
+  const year = d.getFullYear(); const month = d.getMonth();
+  const today = formatDate(new Date());
+
+  document.getElementById('calHeader').textContent =
+    new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^\w/, c => c.toUpperCase());
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  ['Lu','Ma','Me','Je','Ve','Sa','Di'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-day-name'; el.textContent = d; grid.appendChild(el);
+  });
+
+  let startDow = new Date(year, month, 1).getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+  for (let i = 0; i < startDow; i++) { const el = document.createElement('div'); el.className = 'cal-day empty'; grid.appendChild(el); }
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    if (dateStr === today) el.classList.add('today');
+    if (dateStr === selectedDate) el.classList.add('selected');
+    el.textContent = day;
+    el.onclick = () => { selectedDate = dateStr; loadDay(); renderCalendar(); };
+
+    const data = allData[dateStr];
+    if (data) {
+      const dotRow = document.createElement('div'); dotRow.className = 'dot-row';
+      if (data.physical) {
+        const colors = { stable:'#A8C5A0', limited:'#F0C080', 'very-tired':'#E8A070', crash:'#D07070' };
+        const dot = document.createElement('div'); dot.className = 'dot'; dot.style.background = colors[data.physical] || '#ccc';
+        dotRow.appendChild(dot);
+      }
+      if (data.cycle === 'period') {
+        const dot = document.createElement('div'); dot.className = 'dot'; dot.style.background = '#E8A4B8'; dotRow.appendChild(dot);
+      }
+      if (dotRow.children.length) el.appendChild(dotRow);
+    }
+    grid.appendChild(el);
+  }
+}
+
+// ============================================================
+// ANALYSIS
+// ============================================================
+function changeAnalysisMonth(delta) {
+  analysisMonthIdx += delta;
+  if (analysisMonthIdx > 11) { analysisMonthIdx = 0; analysisYear++; }
+  if (analysisMonthIdx < 0) { analysisMonthIdx = 11; analysisYear--; }
+  renderAnalysis();
+}
+
+function renderAnalysis() {
+  const year = analysisYear; const month = analysisMonthIdx;
+  document.getElementById('analysisMonthLabel').textContent =
+    new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^\w/, c => c.toUpperCase());
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const days = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    days.push({ dateStr: ds, day: d, data: allData[ds] || null });
+  }
+  renderStats(days);
+  renderChart(days);
+  renderTable(days);
+}
+
+function renderStats(days) {
+  const hasDays = days.filter(d => d.data);
+  const scores = hasDays.filter(d => d.data.score != null).map(d => d.data.score);
+  const sleeps = hasDays.filter(d => d.data.sleep != null).map(d => d.data.sleep);
+  const stepsArr = hasDays.filter(d => d.data && d.data.steps).map(d => d.data.steps);
+  const periodDays = hasDays.filter(d => d.data.cycle === 'period').length;
+  const avgScore = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : '—';
+  const avgSleep = sleeps.length ? (sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1) : '—';
+  const avgSteps = stepsArr.length ? Math.round(stepsArr.reduce((a,b)=>a+b,0)/stepsArr.length).toLocaleString('fr-FR') : '—';
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${avgScore}</div><div class="stat-label">Note forme moy.</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--sleep-color)">${avgSleep}</div><div class="stat-label">Sommeil moy.</div></div>
+    <div class="stat-card"><div class="stat-value">${avgSteps}</div><div class="stat-label">Pas / jour moy.</div></div>
+    <div class="stat-card"><div class="stat-value">${periodDays}</div><div class="stat-label">Jours de règles</div></div>
+  `;
+}
+
+function renderChart(days) {
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  if (window._stepsChart) { window._stepsChart.destroy(); window._stepsChart = null; }
+
+  const labels = days.map(d => d.day);
+  const scoreData = days.map(d => d.data && d.data.score != null ? d.data.score : null);
+  const sleepData = days.map(d => d.data && d.data.sleep != null ? d.data.sleep : null);
+  const stepsData = days.map(d => d.data && d.data.steps ? d.data.steps : null);
+
+  function makeCyclePlugin() {
+    return {
+      id: 'cycleBackground',
+      beforeDraw(chart) {
+        const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+        if (!x) return;
+        ctx.save();
+        const cycleColors = {
+          period:    'rgba(232,164,184,0.28)',
+          ovulation: 'rgba(255,220,80,0.22)',
+          pms:       'rgba(240,190,80,0.20)'
+        };
+        days.forEach((d, i) => {
+          if (!d.data || !d.data.cycle || d.data.cycle === 'none') return;
+          const color = cycleColors[d.data.cycle];
+          if (!color) return;
+          const xPos = x.getPixelForValue(i);
+          const bandwidth = x.getPixelForValue(1) - x.getPixelForValue(0);
+          ctx.fillStyle = color;
+          ctx.fillRect(xPos - bandwidth / 2, top, bandwidth, bottom - top);
+        });
+        ctx.restore();
+      }
+    };
+  }
+
+  const scoreCtx = document.getElementById('scoreChart').getContext('2d');
+  const scoreGrad = scoreCtx.createLinearGradient(0, 0, 0, 300);
+  scoreGrad.addColorStop(0,   'rgba(201,113,145,0.22)');
+  scoreGrad.addColorStop(1,   'rgba(201,113,145,0)');
+  const sleepGrad = scoreCtx.createLinearGradient(0, 0, 0, 300);
+  sleepGrad.addColorStop(0,   'rgba(155,142,196,0.16)');
+  sleepGrad.addColorStop(1,   'rgba(155,142,196,0)');
+
+  chartInstance = new Chart(scoreCtx, {
+    type: 'line',
+    plugins: [makeCyclePlugin()],
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Forme',
+          data: scoreData,
+          borderColor: '#C97191',
+          backgroundColor: scoreGrad,
+          borderWidth: 3,
+          pointBackgroundColor: '#fff',
+          pointBorderColor: '#C97191',
+          pointBorderWidth: 2,
+          pointRadius: scoreData.map(v => v != null ? 5 : 0),
+          pointHoverRadius: 8,
+          pointHoverBackgroundColor: '#C97191',
+          tension: 0.45,
+          fill: true,
+          spanGaps: true,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Sommeil',
+          data: sleepData,
+          borderColor: '#9B8EC4',
+          backgroundColor: sleepGrad,
+          borderWidth: 2.5,
+          borderDash: [6, 4],
+          pointBackgroundColor: '#fff',
+          pointBorderColor: '#9B8EC4',
+          pointBorderWidth: 2,
+          pointRadius: sleepData.map(v => v != null ? 5 : 0),
+          pointHoverRadius: 8,
+          pointHoverBackgroundColor: '#9B8EC4',
+          tension: 0.45,
+          fill: true,
+          spanGaps: true,
+          yAxisID: 'y'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      aspectRatio: 3,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#3D2B31',
+          titleColor: '#F5D6E0',
+          bodyColor: '#FAF6F2',
+          padding: 12,
+          cornerRadius: 10,
+          callbacks: {
+            title: items => {
+              const day = days[items[0].dataIndex];
+              const d = new Date(day.dateStr + 'T12:00:00');
+              return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
+            },
+            label: item => {
+              const icons = ['🌸', '🌙'];
+              const names = ['Forme', 'Sommeil'];
+              return item.raw != null ? `  ${icons[item.datasetIndex]} ${names[item.datasetIndex]} : ${item.raw}/10` : null;
+            },
+            afterBody: items => {
+              const day = days[items[0].dataIndex];
+              if (!day?.data?.cycle) return [];
+              const lbl = { period: '🔴 Règles', ovulation: '🌕 Ovulation', pms: '💛 SPM' };
+              return lbl[day.data.cycle] ? ['  ' + lbl[day.data.cycle]] : [];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(107,74,82,0.05)', drawTicks: false },
+          border: { dash: [4,4] },
+          ticks: { color: '#9B7580', font: { size: 11 }, maxRotation: 0 }
+        },
+        y: {
+          min: 0, max: 10,
+          position: 'left',
+          grid: { color: 'rgba(107,74,82,0.07)' },
+          ticks: {
+            color: '#9B7580',
+            stepSize: 2,
+            font: { size: 11 },
+            callback: v => v === 0 ? '' : v
+          }
+        }
+      }
+    }
+  });
+
+  const stepsCtx = document.getElementById('stepsChart').getContext('2d');
+
+  window._stepsChart = new Chart(stepsCtx, {
+    type: 'bar',
+    plugins: [{
+      id: 'goalLine',
+      afterDraw(chart) {
+        const { ctx, chartArea: { left, right }, scales: { y } } = chart;
+        if (!y) return;
+        const yPos = y.getPixelForValue(10000);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(126,200,192,0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(left, yPos);
+        ctx.lineTo(right, yPos);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(91,168,160,0.7)';
+        ctx.font = '10px DM Sans, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('10 000', right - 4, yPos - 5);
+        ctx.restore();
+      }
+    }],
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Pas',
+          data: stepsData,
+          backgroundColor: stepsData.map(v => {
+            if (v == null) return 'rgba(126,200,192,0.15)';
+            if (v >= 10000) return 'rgba(126,200,192,0.85)';
+            if (v >= 7000)  return 'rgba(126,200,192,0.60)';
+            if (v >= 4000)  return 'rgba(240,192,128,0.70)';
+            return 'rgba(208,112,112,0.55)';
+          }),
+          borderColor: stepsData.map(v => {
+            if (v == null) return 'transparent';
+            if (v >= 10000) return '#5BA8A0';
+            if (v >= 7000)  return '#7EC8C0';
+            if (v >= 4000)  return '#E8B870';
+            return '#C07070';
+          }),
+          borderWidth: 1.5,
+          borderRadius: 6,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      aspectRatio: 4,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#3D2B31',
+          titleColor: '#F5D6E0',
+          bodyColor: '#FAF6F2',
+          padding: 12,
+          cornerRadius: 10,
+          callbacks: {
+            title: items => {
+              const day = days[items[0].dataIndex];
+              const d = new Date(day.dateStr + 'T12:00:00');
+              return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
+            },
+            label: item => item.raw != null
+              ? `  👟 ${item.raw.toLocaleString('fr-FR')} pas`
+              : '  — pas de donnée'
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#9B7580', font: { size: 11 }, maxRotation: 0 }
+        },
+        y: {
+          min: 0,
+          grid: { color: 'rgba(107,74,82,0.06)' },
+          ticks: {
+            color: '#9B7580',
+            font: { size: 11 },
+            callback: v => v >= 1000 ? (v/1000) + 'k' : v
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderTable(days) {
+  const withData = days.filter(d => d.data);
+  const container = document.getElementById('tableContent');
+  if (!withData.length) {
+    container.innerHTML = '<div class="empty-state">Aucune donnée enregistrée pour ce mois.</div>';
+    return;
+  }
+
+  const physColors = { stable: '#A8C5A0', limited: '#F0C080', 'very-tired': '#E8A070', crash: '#D07070' };
+  const physLabels = { stable: 'Stable', limited: 'Énergie limitée', 'very-tired': 'Très fatiguée', crash: 'En crash' };
+  const cycleLabels = { period: '🔴 Règles', ovulation: '🌕 Ovulation', pms: '💛 SPM', none: '—' };
+  const cycleClass = { period: 'period', ovulation: 'ovulation', pms: 'pms', none: 'none' };
+  const scoreColor = s => s >= 8 ? '#A8C5A0' : s >= 5 ? '#F0D090' : '#E09090';
+
+  let html = `<table class="data-table"><thead><tr>
+    <th>Date</th><th>Forme</th><th>Sommeil</th><th>État</th><th>Pas</th><th>Cycle</th><th>Paramètres</th>
+  </tr></thead><tbody>`;
+
+  [...withData].reverse().forEach(({ dateStr, data }) => {
+    const d = new Date(dateStr + 'T12:00:00');
+    const dl = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+    const dateLabel = dl.charAt(0).toUpperCase() + dl.slice(1);
+
+    const scoreHtml = data.score != null
+      ? `<span class="score-pill" style="background:${scoreColor(data.score)}33;color:${scoreColor(data.score)}">${data.score}</span>`
+      : '<span style="color:#ccc">—</span>';
+
+    const sleepColor = s => s >= 8 ? '#9B8EC4' : s >= 5 ? '#B8A8D8' : '#C0A0C0';
+    const sleepHtml = data.sleep != null
+      ? `<span class="score-pill" style="background:${sleepColor(data.sleep)}33;color:${sleepColor(data.sleep)}">${data.sleep}</span>`
+      : '<span style="color:#ccc">—</span>';
+
+    const physHtml = data.physical
+      ? `<span class="physical-dot" style="background:${physColors[data.physical]}"></span>${physLabels[data.physical]}`
+      : '—';
+
+    const stepsHtml = data.steps ? `<strong>${data.steps.toLocaleString('fr-FR')}</strong>` : '—';
+
+    const cycleHtml = data.cycle
+      ? `<span class="cycle-badge ${cycleClass[data.cycle] || ''}">${cycleLabels[data.cycle] || data.cycle}</span>`
+      : '—';
+
+    const paramsHtml = data.params && data.params.length
+      ? data.params.map(p => `<span style="font-size:0.75rem;background:var(--cream);padding:2px 8px;border-radius:10px;color:var(--brown);display:inline-block;margin:1px">${p}</span>`).join(' ')
+      : '—';
+
+    html += `<tr>
+      <td style="white-space:nowrap;font-weight:500">${dateLabel}</td>
+      <td>${scoreHtml}</td>
+      <td>${sleepHtml}</td>
+      <td style="white-space:nowrap">${physHtml}</td>
+      <td>${stepsHtml}</td>
+      <td>${cycleHtml}</td>
+      <td>${paramsHtml}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+// ============================================================
+// BACKUP MANAGEMENT
+// ============================================================
+function getLastExportDate() {
+  return localStorage.getItem('wellnessLastExport') || null;
+}
+
+function setLastExportDate() {
+  localStorage.setItem('wellnessLastExport', new Date().toISOString());
+}
+
+function daysSinceExport() {
+  const last = getLastExportDate();
+  if (!last) {
+    // Check if there's meaningful data — if no data, no need to warn
+    if (Object.keys(allData).length === 0) return 0;
+    // Data exists but never exported: count from oldest entry
+    const dates = Object.keys(allData).sort();
+    if (!dates.length) return 0;
+    const oldest = new Date(dates[0]);
+    return Math.floor((Date.now() - oldest.getTime()) / 86400000);
+  }
+  return Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+}
+
+function renderBackupStatus() {
+  const days = daysSinceExport();
+  const last = getLastExportDate();
+  const statusEl = document.getElementById('backupStatus');
+  const bannerEl = document.getElementById('backupBanner');
+  const bannerDismissed = sessionStorage.getItem('bannerDismissed');
+
+  // Status indicator
+  if (Object.keys(allData).length === 0) {
+    statusEl.innerHTML = '';
+    bannerEl.style.display = 'none';
+    return;
+  }
+
+  let dotClass, statusText;
+  if (days === 0 && last) {
+    dotClass = 'ok';
+    statusText = "Dernière sauvegarde : aujourd'hui ✓";
+  } else if (days <= BACKUP_WARN_DAYS) {
+    dotClass = 'ok';
+    const d = last ? new Date(last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '—';
+    statusText = `Dernière sauvegarde : ${d}`;
+  } else if (days <= BACKUP_DANGER_DAYS) {
+    dotClass = 'warn';
+    statusText = `Dernière sauvegarde il y a ${days} jours — pense à exporter`;
+  } else {
+    dotClass = 'danger';
+    statusText = `Aucune sauvegarde depuis ${days} jours !`;
+  }
+
+  statusEl.innerHTML = `<div class="status-dot ${dotClass}"></div><span>${statusText}</span>`;
+
+  // Banner
+  if (!bannerDismissed && days >= BACKUP_WARN_DAYS) {
+    const bannerTitle = document.getElementById('bannerTitle');
+    const bannerSub = document.getElementById('bannerSub');
+    if (days >= BACKUP_DANGER_DAYS) {
+      bannerTitle.textContent = `⚠️ ${days} jours sans sauvegarde !`;
+      bannerSub.textContent = 'Tes données ne sont stockées que dans ce navigateur. Exporte-les maintenant pour ne rien perdre.';
+      bannerEl.style.borderColor = '#E09090';
+      bannerEl.style.background = 'linear-gradient(135deg, #FFF0F0, #FFF8F8)';
+    } else {
+      bannerTitle.textContent = 'Pense à sauvegarder tes données';
+      bannerSub.textContent = `Dernière exportation il y a ${days} jours. Un export régulier protège ton journal.`;
+    }
+    bannerEl.style.display = 'flex';
+
+    // Auto-export after 30 days with a confirmation
+    if (days >= AUTO_EXPORT_DAYS) {
+      setTimeout(() => {
+        if (confirm(`Tu n'as pas exporté tes données depuis ${days} jours.\nVeux-tu les exporter maintenant ?`)) {
+          exportData();
+        }
+      }, 800);
+    }
+  } else {
+    bannerEl.style.display = 'none';
+  }
+}
+
+function dismissBanner() {
+  document.getElementById('backupBanner').style.display = 'none';
+  sessionStorage.setItem('bannerDismissed', '1');
+}
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+function exportData() {
+  const backup = { version: 2, exportedAt: new Date().toISOString(), wellnessData: allData, wellnessMeds: medNames, wellnessParams: paramNames };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `journal-forme-${formatDate(new Date())}.json`; a.click();
+  URL.revokeObjectURL(url);
+  setLastExportDate();
+  renderBackupStatus();
+  showToast('✓ Export téléchargé — données sauvegardées !');
+}
+
+function importData(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const backup = JSON.parse(e.target.result);
+      if (!backup.wellnessData) throw new Error();
+      const existing = Object.keys(allData).length;
+      const incoming = Object.keys(backup.wellnessData).length;
+      let msg = `Le fichier contient ${incoming} jour(s).`;
+      if (existing > 0) msg += `\nTu as déjà ${existing} jour(s).\n\nOK = Fusionner`;
+      if (!confirm(msg)) { event.target.value = ''; return; }
+      allData = { ...allData, ...backup.wellnessData };
+      if (backup.wellnessMeds) backup.wellnessMeds.forEach(m => { if (!medNames.includes(m)) medNames.push(m); });
+      if (backup.wellnessParams) backup.wellnessParams.forEach(p => { if (!paramNames.includes(p)) paramNames.push(p); });
+      localStorage.setItem('wellnessData', JSON.stringify(allData));
+      localStorage.setItem('wellnessMeds', JSON.stringify(medNames));
+      localStorage.setItem('wellnessParams', JSON.stringify(paramNames));
+      loadDay(); renderCalendar();
+      renderBackupStatus();
+      showToast('✓ Données importées !');
+    } catch { alert('Fichier invalide.'); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+loadDay();
+renderCalendar();
+renderBackupStatus();
+</script>
+</body>
+</html>
