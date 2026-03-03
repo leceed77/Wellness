@@ -478,7 +478,7 @@
 
       <div class="card" style="animation-delay:0.2s">
         <div class="card-title"><span class="icon">🏷</span> Autres paramètres</div>
-        <div class="custom-params" id="customParams"></div>
+        <div class="meds-list" id="customParams"></div>
         <div class="add-row">
           <input type="text" id="paramInput" placeholder="Ex : migraines, sport…" onkeydown="if(event.key==='Enter')addParam()">
           <button class="btn-add" onclick="addParam()">+</button>
@@ -578,7 +578,7 @@ let analysisMonthIdx = new Date().getMonth();
 let chartInstance = null;
 
 function emptyState() {
-  return { physical: null, cycle: null, flow: null, meds: {}, params: [], notes: '', score: null, steps: null, sleep: null };
+  return { physical: null, cycle: null, flow: null, meds: {}, params: {}, notes: '', score: null, steps: null, sleep: null };
 }
 
 function formatDate(d) { return d.toISOString().split('T')[0]; }
@@ -625,7 +625,17 @@ function loadDay() {
     cycle: saved.cycle || null,
     flow: saved.flow || null,
     meds: saved.meds ? { ...saved.meds } : {},
-    params: saved.params ? [...saved.params] : [],
+    params: (() => {
+      const p = saved.params;
+      if (!p) return {};
+      // Migration : ancien format tableau → nouvel format objet
+      if (Array.isArray(p)) {
+        const obj = {};
+        p.forEach(name => { obj[name] = true; });
+        return obj;
+      }
+      return { ...p };
+    })(),
     notes: saved.notes || '',
     score: saved.score != null ? saved.score : null,
     steps: saved.steps != null ? saved.steps : null,
@@ -766,22 +776,23 @@ function removeMed(name) {
 }
 
 function renderParams() {
-  const container = document.getElementById('customParams');
-  container.innerHTML = '';
+  const list = document.getElementById('customParams');
+  list.innerHTML = '';
   paramNames.forEach(name => {
-    const active = todayState.params.includes(name);
-    const tag = document.createElement('div');
-    tag.className = `param-tag ${active ? 'active' : ''}`;
-    tag.innerHTML = `<span onclick="toggleParam('${name}', this.parentElement)">${name}</span><span class="del" onclick="removeParam('${name}')">✕</span>`;
-    container.appendChild(tag);
+    const checked = !!todayState.params[name];
+    const item = document.createElement('div');
+    item.className = 'med-item';
+    item.innerHTML = `
+      <div class="med-checkbox ${checked ? 'checked' : ''}" onclick="toggleParam('${name}', this)"></div>
+      <span class="med-name">${name}</span>
+      <span class="med-del" onclick="removeParam('${name}')" title="Supprimer">✕</span>`;
+    list.appendChild(item);
   });
 }
 
 function toggleParam(name, el) {
-  const idx = todayState.params.indexOf(name);
-  if (idx >= 0) todayState.params.splice(idx, 1);
-  else todayState.params.push(name);
-  el.classList.toggle('active', todayState.params.includes(name));
+  todayState.params[name] = !todayState.params[name];
+  el.classList.toggle('checked', todayState.params[name]);
 }
 
 function addParam() {
@@ -796,7 +807,7 @@ function addParam() {
 
 function removeParam(name) {
   paramNames = paramNames.filter(p => p !== name);
-  todayState.params = todayState.params.filter(p => p !== name);
+  delete todayState.params[name];
   localStorage.setItem('wellnessParams', JSON.stringify(paramNames));
   renderParams();
 }
@@ -1181,8 +1192,8 @@ function renderTable(days) {
       ? `<span class="cycle-badge ${cycleClass[data.cycle] || ''}">${cycleLabels[data.cycle] || data.cycle}</span>`
       : '—';
 
-    const paramsHtml = data.params && data.params.length
-      ? data.params.map(p => `<span style="font-size:0.75rem;background:var(--cream);padding:2px 8px;border-radius:10px;color:var(--brown);display:inline-block;margin:1px">${p}</span>`).join(' ')
+    const paramsHtml = data.params && Object.keys(data.params).some(k => data.params[k])
+      ? Object.keys(data.params).filter(k => data.params[k]).map(p => `<span style="font-size:0.75rem;background:var(--cream);padding:2px 8px;border-radius:10px;color:var(--brown);display:inline-block;margin:1px">${p}</span>`).join(' ')
       : '—';
 
     html += `<tr>
